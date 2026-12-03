@@ -5,3 +5,4 @@ dist/
 .env.*.local
 *.export
 .DS_Store
+tsconfig.tsbuildinfo
