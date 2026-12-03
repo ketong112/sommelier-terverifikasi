@@ -1,0 +1,104 @@
+# Verified Sommelier — a Concordium Trusted Agent
+
+A verified AI sommelier for the **Concordium Trusted Agents Hackathon** (Encode Club).
+One page, one flow:
+
+1. **Prove you are 18+** — your Concordium Wallet builds a zero-knowledge ID proof.
+   **No personal data is stored** — not even your date of birth. The server only learns
+   *yes* or *no*.
+2. **Meet the agent** — it shows its **Verified by Concordium** badge (CIS-8004 Agent
+   Registry) with a live "verify this card" check against the on-chain anchor.
+3. **Pay 1 CCD** — the premium recommendation is sold over **x402** (exact scheme,
+   Concordium testnet). The network fee is **sponsored** by the in-process facilitator,
+   so the buyer never needs CCD for gas.
+4. **Get the recommendation** — top 3 wines for your dish and occasion, plus a pick-up
+   reservation. The sommelier is a static catalogue + pairing rules — no paid LLM.
+
+> **Demo mode:** a clearly labelled SIMULATION toggle walks the whole flow with mock data,
+> so judges can see it without installing a wallet. Nothing in demo mode is presented as
+> a real on-chain result.
+
+## Concordium components used
+
+| Component | Where |
+|---|---|
+| Verify and Access / Concordium ID (age 18+ ZK proof) | `apps/web/src/lib/ageProof.ts`, `apps/server/src/verifier.ts` |
+| Agent Registry + Verified by Concordium badge (CIS-8004) | `apps/server/src/registry.ts`, `apps/server/scripts/register-agent.ts`, `apps/web/public/.well-known/agent-card.json` |
+| x402 payments, exact scheme, 1 CCD, sponsored fee | `apps/server/src/x402.ts`, `apps/server/scripts/pay-demo.ts` |
+| Sponsored transactions (Protocol 10) | facilitator co-signs as sponsor in `x402.ts` / `prepareSponsoredTransfer` |
+
+## Repo layout
+
+```
+sommelier-terverifikasi/
+├── apps/web/      # Vite + React + TypeScript (one page, one flow)
+├── apps/server/   # Node + Express + TypeScript
+│   ├── src/       # index, x402, verifier, registry, sommelier, chain, config
+│   └── scripts/   # register-agent.ts (MCP), pay-demo.ts (x402 buyer)
+├── docs/SUBMISSION.md        # Encode submission draft + path to production
+└── demo/script-3-menit.md    # 3-minute demo video script
+```
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env        # fill in after the wallet steps below
+npm run build --workspace=verified-sommelier-server
+npm run start --workspace=verified-sommelier-server   # :3001
+npm run dev --workspace=verified-sommelier-web        # :5173 (proxies /api to :3001)
+```
+
+Without any env configured the server still starts and `POST /api/recommend` answers
+**402** (proving the paywall wiring) with a note that payment is not configured yet.
+
+## What the user (owner) still has to do — wallet steps
+
+These steps need the owner's hands and the Concordium Wallet for Web. **Never share a
+seed phrase with anyone, including this agent.**
+
+1. **Install the wallet** — Concordium Wallet for Web (Chrome Web Store), switch it to
+   **Testnet**, create an identity from **"Concordium testnet IP"** (no documents needed
+   on testnet), create an account, then get free test CCD: in the wallet, account →
+   Activity → **Request CCD** (20,000 CCD).
+2. **Fill `.env`** (server): `OWNER_ACCOUNT_ADDRESS` + `MERCHANT_ACCOUNT_ADDRESS` (can be
+   the same testnet account) + `AGENT_CARD_URL` (public URL where the web app is deployed).
+3. **Deploy the web app** (Netlify free / GitHub Pages) so the Agent Card URL serves the
+   exact bytes written by the register script.
+4. **Register the agent:**
+   ```bash
+   npm run register-agent --workspace=verified-sommelier-server
+   ```
+   The script builds the Agent Card via the MCP server, writes it byte-exact to
+   `apps/web/public/.well-known/agent-card.json`, prints the register payload — **sign
+   it in the wallet**, then re-run with `--token-id <id>` to verify (`match: true`).
+   Fill `AGENT_TOKEN_ID` + `AGENT_BADGE` in `.env` and redeploy.
+5. **Fund the facilitator sponsor account** — a second testnet account with faucet CCD,
+   `FACILITATOR_SPONSOR_ADDRESS` + `FACILITATOR_PRIVATE_KEY` in server `.env` only.
+   (Testnet faucet funds only; never a real key.)
+6. **Verify end-to-end:** `scripts/pay-demo.ts` (programmatic x402 buyer, needs a funded
+   testnet payer: `CCD_PAYER_ADDRESS` + `CCD_PAYER_PRIVATE_KEY`) and the browser flow
+   with the wallet.
+
+## Honest limitations (also in `docs/SUBMISSION.md`)
+
+- **Testnet age is self-asserted.** Test identities need no documents, so the demo proves
+  the *mechanism* (wallet refuses to build the proof under 18; server checks challenge
+  binding + the account on the node). On mainnet the same flow is backed by a real IDV
+  identity from an Identity Provider.
+- **Browser wallet x402:** the wallet cannot sign a raw transaction digest (its
+  `signMessage` prepends bytes precisely so a message can never be a transaction), so the
+  standard `@x402/concordium` client scheme cannot be driven by the wallet. The browser
+  checkout therefore uses the wallet's `sendSponsoredTransaction` flow (server prepares
+  a sponsor-signed transfer, wallet signs as sender and submits, server verifies the tx
+  on chain). Same 1 CCD, same sponsor, same settlement. Programmatic buyers use the
+  standard `wrapFetchWithPayment` flow (`scripts/pay-demo.ts`).
+- **Server-side ZK re-verification** of the ID proof (the check the Rust gallery verifier
+  performs) is not re-implemented in TypeScript here; the server verifies challenge
+  binding, statement match, and the account's existence on the testnet node.
+
+## Links
+
+- Encode programme: https://www.encodeclub.com/programmes/concordium-trusted-agents-hackathon
+- Agent Registry MCP: https://agent-registry-mcp.concordium.com/
+- CCDExplorer testnet: https://ccdexplorer.io/testnet

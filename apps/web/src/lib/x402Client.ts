@@ -1,0 +1,101 @@
+/**
+ * Payment client.
+ *
+ * The recommendation endpoint is x402-protected (exact scheme, 1 CCD,
+ * Concordium testnet, in-process facilitator that sponsors the fee).
+ *
+ * Why the browser checkout does NOT use wrapFetchWithPayment:
+ * the @x402/concordium client scheme needs an AccountSigner that signs a
+ * raw transaction digest, and the Concordium browser wallet deliberately
+ * cannot do that — its signMessage prepends bytes so a message can never
+ * be a transaction, and there is no sign-only transaction API. So the
+ * wallet path below keeps the same economics (1 CCD, fee sponsored) with
+ * the signing order the wallet API supports: the server prepares a
+ * sponsor-signed transfer, the wallet signs as sender and submits it, and
+ * the server verifies the transaction on chain before serving the
+ * recommendation. The standard x402 client flow (wrapFetchWithPayment) is
+ * what programmatic buyers use — see apps/server/scripts/pay-demo.ts.
+ */
+import { Transaction } from '@concordium/web-sdk';
+import type { WalletApi } from './concordium.js';
+import type { RecommendationRequest, RecommendationResult } from './types.js';
+
+const API = '/api';
+
+export interface PaymentRequired {
+  x402Version: number;
+  error: string;
+  accepts: Array<{
+    scheme: string;
+    network: string;
+    payTo: string;
+    amount: string;
+    asset: string;
+    maxTimeoutSeconds: number;
+    extra?: Record<string, unknown>;
+  }>;
+  note?: string;
+}
+
+/** Request the recommendation WITHOUT paying — expect HTTP 402. */
+export async function fetchUnpaid(
+  req: RecommendationRequest,
+): Promise<{ status: number; body: PaymentRequired | Record<string, unknown> }> {
+  const res = await fetch(`${API}/recommend`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  });
+  const body = (await res.json()) as PaymentRequired | Record<string, unknown>;
+  return { status: res.status, body };
+}
+
+interface PreparedTransfer {
+  transaction: unknown;
+  sender: string;
+  recipient: string;
+  amountMicroCcd: string;
+  sponsor: string;
+  expiresAt: string;
+}
+
+/**
+ * Pay 1 CCD with the connected wallet and claim the recommendation.
+ * onProgress reports each visible step for the UI.
+ */
+export async function payWithWallet(
+  req: RecommendationRequest,
+  accountAddress: string,
+  provider: WalletApi,
+  onProgress: (step: string) => void,
+): Promise<RecommendationResult> {
+  onProgress('Asking the server to prepare a sponsor-signed transfer (1 CCD)…');
+  const prepareRes = await fetch(`${API}/checkout/prepare`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender: accountAddress }),
+  });
+  if (!prepareRes.ok) {
+    const detail = (await prepareRes.json().catch(() => ({}))) as { detail?: string; error?: string };
+    throw new Error(detail.detail ?? detail.error ?? 'Could not prepare the payment.');
+  }
+  const prepared = (await prepareRes.json()) as PreparedTransfer;
+
+  onProgress('Please approve the 1 CCD transfer in your wallet — the network fee is sponsored, you pay no gas…');
+  const signable = Transaction.signableFromJSON(prepared.transaction);
+  const txHash = await provider.sendSponsoredTransaction(accountAddress, signable);
+
+  onProgress('Payment submitted. Verifying it on chain…');
+  const claimRes = await fetch(`${API}/checkout/claim`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ txHash, sender: accountAddress, ...req }),
+  });
+  if (!claimRes.ok) {
+    const detail = (await claimRes.json().catch(() => ({}))) as { error?: string; detail?: string };
+    throw new Error(
+      `Payment sent (tx ${txHash}) but the recommendation could not be claimed: ${detail.error ?? detail.detail ?? `HTTP ${claimRes.status}`}.`,
+    );
+  }
+  return (await claimRes.json()) as RecommendationResult;
+}
