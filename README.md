@@ -70,9 +70,14 @@ Vercel account — the GitHub app may need installing for this repo):
 | Root Directory | `apps/server` |
 | Framework Preset | Other |
 | Build Command | `npm run build` |
-| Output Directory | (leave empty — functions only, no static output) |
+| Output Directory | `dist` — REQUIRED, even though this is a functions-only project: leaving it empty fails the deploy with `STATIC_BUILD_NO_OUT_DIR`. |
 | Install Command | default (`npm install`) |
 | Node version | `>=22` (from `apps/server/package.json` engines; or set `NODE_VERSION=22`) |
+
+Side effect of the required `dist` output directory: the compiled server is
+served statically — `GET /` returns `dist/index.js` (JavaScript, not a page).
+Harmless for the demo: the bundle holds no secrets (all config comes from env
+vars), but that is why the project root is not a landing page.
 
 **Environment variables** (same values as `.env.example`; `FACILITATOR_PRIVATE_KEY`
 is entered by the owner in the dashboard, never committed):

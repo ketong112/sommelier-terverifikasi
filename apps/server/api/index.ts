@@ -6,11 +6,15 @@
  * this file to the /api route; vercel.json rewrites every /api/* request
  * to it (see the rewrite note below).
  *
- * URL handling: vercel.json rewrites `/api/:path*` to `/api/index/:path*`.
- * If the function receives the REWRITTEN path, the `/index` segment is
- * stripped here so the Express routes (defined as /api/...) match. If it
- * receives the ORIGINAL path instead, this is a no-op. Either way the
- * app sees exactly the path the browser requested.
+ * URL handling: vercel.json rewrites `/api/:path*` to the BARE function
+ * route `/api/index` — the destination must NOT carry the captured path
+ * (`/api/index/:path*` was the old bug: that path matches no function
+ * file, so Vercel 404'd before the function ever ran). The function
+ * receives the ORIGINAL request path (`/api/health`, ...), so the Express
+ * routes (defined as /api/...) match directly. The strip below only fires
+ * for a direct hit on `/api/index` itself, where Express has no route.
+ * (Proven live 4 Dec 2026: `/api/health` was a Vercel 404 with the
+ * `:path*` destination, and 200 once the destination became `/api/index`.)
  *
  * Serverless notes (hosting details: README, "Host the server on Vercel"):
  * - Cold starts: the first request after idle takes a few seconds while
