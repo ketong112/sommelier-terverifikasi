@@ -55,7 +55,7 @@ export default function AgentBadge({ agent, demoMode }: AgentBadgeProps) {
             <div>
               <dt>Agent Card</dt>
               <dd>
-                <a href="/.well-known/agent-card.json" target="_blank" rel="noreferrer">
+                <a href={`${import.meta.env.BASE_URL}.well-known/agent-card.json`} target="_blank" rel="noreferrer">
                   /.well-known/agent-card.json
                 </a>
               </dd>
