@@ -101,16 +101,30 @@ export async function payWithWallet(
   const txHash = await provider.sendSponsoredTransaction(accountAddress, signable);
 
   onProgress('Payment submitted. Verifying it on chain…');
-  const claimRes = await fetch(`${API}/checkout/claim`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ txHash, sender: accountAddress, ...req }),
-  });
-  if (!claimRes.ok) {
+  // The claim needs the transaction FINALIZED, which takes a few seconds
+  // after submit on testnet. The first claim fired immediately and failed
+  // with tx_not_finalized (proven 4 Dec 2026: the 1 CCD payment went
+  // through, the claim did not, and the page never retried). Retry the
+  // claim a few times instead of failing on the first not-finalized.
+  const maxClaimAttempts = 6;
+  for (let attempt = 1; attempt <= maxClaimAttempts; attempt++) {
+    const claimRes = await fetch(`${API}/checkout/claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ txHash, sender: accountAddress, ...req }),
+    });
+    if (claimRes.ok) {
+      return (await claimRes.json()) as RecommendationResult;
+    }
     const detail = (await claimRes.json().catch(() => ({}))) as { error?: string; detail?: string };
+    if (detail.error === 'tx_not_finalized' && attempt < maxClaimAttempts) {
+      onProgress(`Payment submitted. Waiting for the transaction to finalize… (try ${attempt + 1} of ${maxClaimAttempts})`);
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      continue;
+    }
     throw new Error(
       `Payment sent (tx ${txHash}) but the recommendation could not be claimed: ${detail.error ?? detail.detail ?? `HTTP ${claimRes.status}`}.`,
     );
   }
-  return (await claimRes.json()) as RecommendationResult;
+  throw new Error(`Payment sent (tx ${txHash}) but the recommendation could not be claimed: the transaction did not finalize in time.`);
 }
