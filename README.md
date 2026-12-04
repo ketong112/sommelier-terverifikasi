@@ -65,13 +65,16 @@ seed phrase with anyone, including this agent.**
    the same testnet account) + `AGENT_CARD_URL` (public URL where the web app is deployed).
 3. **Deploy the web app** (Netlify free / GitHub Pages) so the Agent Card URL serves the
    exact bytes written by the register script.
-4. **Register the agent — one click on the live site:** open the deployed web app,
-   expand **“Owner: register this agent on-chain (testnet)”** at the bottom of the page,
-   connect the owner wallet, check the transaction summary (registry contract 12802,
+4. **Register the agent — one click on the live site (no server needed):** open the deployed
+   web app, expand **“Owner: register this agent on-chain (testnet)”** at the bottom of the
+   page, connect the owner wallet, check the transaction summary (registry contract 12802,
    `CIS-8004.register`, max energy 30000, card URL + metadata hash), and click
-   **Register this agent**. The server prepares a sponsor-signed transaction (the
-   facilitator pays the fee) and the wallet signs as sender and submits it. After
-   finalization, look up the new agent NFT's token id and verify it:
+   **Register this agent**. The browser builds the transaction itself from the pinned
+   parameters + the official CIS-8004 module schema (bundled in
+   `apps/web/src/lib/agentRegistrySchema.ts`, verified to serialize to the exact MCP
+   `build_register` bytes) and the wallet signs and submits it — you pay the small network
+   fee yourself (testnet CCD, at most 0.03 CCD). After finalization, look up the new agent
+   NFT's token id and verify it:
    ```bash
    npm run register-agent --workspace=verified-sommelier-server -- --token-id <id>
    ```

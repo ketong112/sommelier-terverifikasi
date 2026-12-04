@@ -10,12 +10,10 @@ import {
   REGISTER_PARAMETER_HEX,
   REGISTER_RECEIVE_NAME,
   explorerTxUrl,
-  prepareRegister,
   submitRegister,
-  verifyPrepared,
 } from '../lib/registerClient.js';
 
-type Step = 'idle' | 'connecting' | 'ready' | 'preparing' | 'submitting' | 'done' | 'failed';
+type Step = 'idle' | 'connecting' | 'ready' | 'submitting' | 'done' | 'failed';
 
 /**
  * Owner-only one-click agent registration (testnet).
@@ -23,9 +21,10 @@ type Step = 'idle' | 'connecting' | 'ready' | 'preparing' | 'submitting' | 'done
  * Collapsed by default so judges see the sommelier flow first. The owner
  * connects the Concordium Wallet for Web, the section refuses to proceed
  * unless the connected account is the owner account, and the wallet signs
- * and submits the CIS-8004 `register` transaction — the network fee is
- * sponsored by the facilitator, so the owner pays no gas. No seed phrase
- * or private key ever touches this page.
+ * and submits the CIS-8004 `register` transaction directly — no server
+ * involved, the transaction is built right here in the browser, and the
+ * owner pays the small network fee himself (testnet CCD from the faucet).
+ * No seed phrase or private key ever touches this page.
  */
 export default function RegisterAgent({ registered }: { registered: boolean }) {
   const [step, setStep] = useState<Step>('idle');
@@ -65,16 +64,12 @@ export default function RegisterAgent({ registered }: { registered: boolean }) {
   async function register() {
     if (!provider || !account || !isOwner) return;
     setError(null);
-    setStep('preparing');
-    setProgress('Asking the server to prepare the sponsored register transaction…');
+    setStep('submitting');
+    setProgress(
+      'Checking the transaction bytes, then please approve the register transaction in your wallet — you pay the small network fee yourself (testnet CCD, at most 0.03 CCD)…',
+    );
     try {
-      const prepared = await prepareRegister(account);
-      verifyPrepared(prepared);
-      setStep('submitting');
-      setProgress(
-        'Please approve the register transaction in your wallet — the network fee is sponsored, you pay no gas…',
-      );
-      const hash = await submitRegister(provider, account, prepared);
+      const hash = await submitRegister(provider, account);
       setTxHash(hash);
       setStep('done');
       setProgress('');
@@ -104,8 +99,9 @@ export default function RegisterAgent({ registered }: { registered: boolean }) {
       <summary>Owner: register this agent on-chain (testnet)</summary>
       <p>
         One-click registration for the agent owner. The wallet signs and submits the CIS-8004{' '}
-        <code>register</code> transaction — the network fee is sponsored by the facilitator, so
-        you pay no gas. Your seed phrase and keys never leave the wallet.
+        <code>register</code> transaction directly — no server involved, the transaction is built
+        right here in your browser. You pay the small network fee yourself (testnet CCD from the
+        faucet, at most 0.03 CCD). Your seed phrase and keys never leave the wallet.
       </p>
 
       {step === 'idle' && (
@@ -114,7 +110,7 @@ export default function RegisterAgent({ registered }: { registered: boolean }) {
         </button>
       )}
 
-      {(step === 'connecting' || step === 'preparing' || step === 'submitting') && (
+      {(step === 'connecting' || step === 'submitting') && (
         <p className="progress">{progress}</p>
       )}
 
@@ -166,7 +162,7 @@ export default function RegisterAgent({ registered }: { registered: boolean }) {
           </div>
           <div>
             <dt>Network fee</dt>
-            <dd>Sponsored by the facilitator — you pay no gas</dd>
+            <dd>Paid by you — at most 0.03 CCD (testnet), usually less</dd>
           </div>
         </dl>
       )}
