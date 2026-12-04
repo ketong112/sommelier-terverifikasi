@@ -137,7 +137,12 @@ export function recommendPaymentMiddleware(): (req: Request, res: Response, next
     server,
     undefined,
     undefined,
-    false, // do not sync with the facilitator on startup; it is in-process
+    true, // sync with the facilitator on startup: initialize() must run so the
+    // resource server learns the facilitator supports `exact` on this
+    // network. With `false` the first request throws "Facilitator does not
+    // support exact" and /api/recommend answers 500 instead of 402
+    // (proven 4 Dec 2026). The facilitator is in-process, so this is a
+    // cheap local getSupported() call, not a network round-trip.
   );
 }
 
