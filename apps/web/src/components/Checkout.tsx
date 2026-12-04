@@ -160,6 +160,7 @@ export default function Checkout({ accountAddress, provider, demoMode, onPaid }:
       )}
 
       {step === 'paying' && <p className="progress">{progress}</p>}
+      {step === 'challenge' && !challenge && progress && <p className="progress">{progress}</p>}
       {step === 'failed' && error && (
         <>
           <p className="error">{error}</p>

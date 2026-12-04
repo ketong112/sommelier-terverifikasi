@@ -45,7 +45,23 @@ export async function fetchUnpaid(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req),
   });
-  const body = (await res.json()) as PaymentRequired | Record<string, unknown>;
+  const body = (await res.json().catch(() => ({}))) as PaymentRequired | Record<string, unknown>;
+  // x402 v2 serves the payment requirements in the PAYMENT-REQUIRED header
+  // (base64 JSON); the body carries only {"error":"Payment required"}.
+  // The header is CORS-exposed by the server, so the browser can read it.
+  // Without this, `challenge.accepts` is undefined and the paywall panel
+  // never renders even though the server answered a proper 402
+  // (proven 4 Dec 2026: two e2e attempts sat on a blank panel).
+  const header = res.headers.get('PAYMENT-REQUIRED') ?? res.headers.get('payment-required');
+  if (header) {
+    try {
+      const padded = header.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = JSON.parse(atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))) as PaymentRequired;
+      return { status: res.status, body: { ...decoded, ...body } };
+    } catch {
+      // Fall through to the body-only result below.
+    }
+  }
   return { status: res.status, body };
 }
 
