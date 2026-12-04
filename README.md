@@ -65,14 +65,19 @@ seed phrase with anyone, including this agent.**
    the same testnet account) + `AGENT_CARD_URL` (public URL where the web app is deployed).
 3. **Deploy the web app** (Netlify free / GitHub Pages) so the Agent Card URL serves the
    exact bytes written by the register script.
-4. **Register the agent:**
+4. **Register the agent — one click on the live site:** open the deployed web app,
+   expand **“Owner: register this agent on-chain (testnet)”** at the bottom of the page,
+   connect the owner wallet, check the transaction summary (registry contract 12802,
+   `CIS-8004.register`, max energy 30000, card URL + metadata hash), and click
+   **Register this agent**. The server prepares a sponsor-signed transaction (the
+   facilitator pays the fee) and the wallet signs as sender and submits it. After
+   finalization, look up the new agent NFT's token id and verify it:
    ```bash
-   npm run register-agent --workspace=verified-sommelier-server
+   npm run register-agent --workspace=verified-sommelier-server -- --token-id <id>
    ```
-   The script builds the Agent Card via the MCP server, writes it byte-exact to
-   `apps/web/public/.well-known/agent-card.json`, prints the register payload — **sign
-   it in the wallet**, then re-run with `--token-id <id>` to verify (`match: true`).
-   Fill `AGENT_TOKEN_ID` + `AGENT_BADGE` in `.env` and redeploy.
+   Expect `match: true`. Fill `AGENT_TOKEN_ID` + `AGENT_BADGE` in `.env` and redeploy.
+   (The register script's payload-printing path still works as a manual fallback:
+   run it without `--token-id` and sign the printed payload in the wallet.)
 5. **Fund the facilitator sponsor account** — a second testnet account with faucet CCD,
    `FACILITATOR_SPONSOR_ADDRESS` + `FACILITATOR_PRIVATE_KEY` in server `.env` only.
    (Testnet faucet funds only; never a real key.)

@@ -1,1 +1,83 @@
-{"capabilities":{"pushNotifications":false,"stateTransitionHistory":false,"streaming":false},"defaultInputModes":["text"],"defaultOutputModes":["text"],"description":"PLACEHOLDER — pending registration. This file is replaced byte-exact by the Agent Card built with the Agent Registry MCP tool `build_agent_card` (see apps/server/scripts/register-agent.ts). A verified AI sommelier: proves the buyer is 18+ with a zero-knowledge Concordium ID proof (no personal data stored), shows its Verified by Concordium badge, and sells premium wine recommendations for 1 CCD over x402 — network fee sponsored, so the buyer never needs CCD for gas.","name":"Verified Sommelier","provider":{"organization":"ardi ketong","url":"https://github.com/ketong112/sommelier-terverifikasi"},"skills":[{"description":"Recommends wines from a curated cellar for a dish and occasion, with a pick-up reservation.","id":"wine-recommendation","name":"Wine recommendation","tags":["wine","pairing","sommelier"]},{"description":"Only serves buyers who prove age 18+ via Concordium ID; no personal data is stored.","id":"age-gated-sale","name":"Age-gated sale","tags":["age-verification","privacy","verify-and-access"]},{"description":"Sells a recommendation for 1 CCD over the x402 exact scheme on Concordium testnet.","id":"x402-payment","name":"x402 payment","tags":["x402","payments","ccd"]}],"url":"https://github.com/ketong112/sommelier-terverifikasi","version":"0.1.0"}
+{
+  "name": "Verified Sommelier",
+  "description": "A verified AI sommelier: proves the buyer is 18+ with a zero-knowledge Concordium ID proof (no personal data stored), shows its Verified by Concordium badge, and sells premium wine recommendations for 1 CCD over x402 — network fee sponsored, so the buyer never needs CCD for gas.",
+  "url": "https://ketong112.github.io/sommelier-terverifikasi/.well-known/agent-card.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "wine-recommendation",
+      "name": "Wine recommendation",
+      "description": "Recommends wines from a curated cellar for a dish and occasion, with a pick-up reservation.",
+      "tags": [
+        "wine",
+        "pairing",
+        "sommelier"
+      ]
+    },
+    {
+      "id": "age-gated-sale",
+      "name": "Age-gated sale",
+      "description": "Only serves buyers who prove age 18+ via Concordium ID; no personal data is stored.",
+      "tags": [
+        "age-verification",
+        "privacy",
+        "verify-and-access"
+      ]
+    },
+    {
+      "id": "x402-payment",
+      "name": "x402 payment",
+      "description": "Sells a recommendation for 1 CCD over the x402 exact scheme on Concordium testnet.",
+      "tags": [
+        "x402",
+        "payments",
+        "ccd"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": null,
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3pRsu5bcC3KYp4o1dagXDUH6NJAASj1HtXFioobUeKME66Zg8j"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3pRsu5bcC3KYp4o1dagXDUH6NJAASj1HtXFioobUeKME66Zg8j",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/3pRsu5bcC3KYp4o1dagXDUH6NJAASj1HtXFioobUeKME66Zg8j",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "ardi ketong",
+    "url": "https://github.com/ketong112/sommelier-terverifikasi"
+  },
+  "documentationUrl": "https://github.com/ketong112/sommelier-terverifikasi"
+}

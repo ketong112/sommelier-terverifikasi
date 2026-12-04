@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AgeGate from './components/AgeGate.js';
 import AgentBadge from './components/AgentBadge.js';
 import Checkout from './components/Checkout.js';
+import RegisterAgent from './components/RegisterAgent.js';
 import { getProvider } from './lib/concordium.js';
 import type { WalletApi } from './lib/concordium.js';
 import { fetchAgentState } from './lib/registry.js';
@@ -137,6 +138,8 @@ export default function App() {
           )}
         </>
       )}
+
+      {!demoMode && <RegisterAgent registered={agent?.status === 'registered'} />}
 
       <footer>
         <p>

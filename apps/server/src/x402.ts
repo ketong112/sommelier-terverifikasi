@@ -177,8 +177,12 @@ export async function prepareSponsoredTransfer(senderAddress: string): Promise<P
 
   const sponsorSigner = buildBasicAccountSigner(config.facilitatorPrivateKey);
   const sponsored = await Transaction.sponsor(signable, sponsorSigner);
+  // NOTE: Transaction.toJSON() contains BigInts, which plain JSON.stringify
+  // (what Express res.json uses) cannot serialize — it would 500. Go via
+  // toJSONString (JSONBig: bigints become plain numbers) and parse back so
+  // the response is plain JSON the browser can feed to signableFromJSON.
   return {
-    transaction: Transaction.toJSON(sponsored),
+    transaction: JSON.parse(Transaction.toJSONString(sponsored)),
     sender: senderAddress,
     recipient: config.merchantAccountAddress,
     amountMicroCcd: PRICE_MICRO_CCD.toString(),

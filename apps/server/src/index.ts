@@ -10,6 +10,7 @@
  *   POST /api/recommend                  x402-protected (1 CCD) recommendation
  *   POST /api/checkout/prepare           sponsor-signed transfer for the wallet
  *   POST /api/checkout/claim             verify a wallet-submitted payment tx
+ *   POST /api/register/prepare           sponsor-signed CIS-8004 register tx for the owner
  *   GET  /api/registry/verify/:badge     live badge verification (REST twin)
  *
  * Privacy: this server stores NO personal data. Age checks return only a
@@ -19,6 +20,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { checkTransaction } from './chain.js';
 import { config, facilitatorConfigured } from './config.js';
 import { checkBadge, health as registryHealth, verifyAgentCardRest } from './registry.js';
+import { prepareSponsoredRegister } from './register.js';
 import { recommend, recommendOne, type RecommendationRequest } from './sommelier.js';
 import { issueChallenge, statementForClient, verifyAge } from './verifier.js';
 import { PRICE_MICRO_CCD, X402_NETWORK, prepareSponsoredTransfer, recommendPaymentMiddleware } from './x402.js';
@@ -204,6 +206,33 @@ app.post('/api/checkout/claim', async (req, res) => {
       settledVia: 'wallet sponsored transfer (facilitator paid the fee)',
     },
   });
+});
+
+// --- Owner agent registration: prepare the sponsored register tx ---
+
+app.post('/api/register/prepare', async (req, res) => {
+  if (!facilitatorConfigured()) {
+    res.status(503).json({
+      error: 'facilitator_not_configured',
+      detail: 'Set MERCHANT_ACCOUNT_ADDRESS, FACILITATOR_SPONSOR_ADDRESS and FACILITATOR_PRIVATE_KEY (testnet) to enable agent registration.',
+    });
+    return;
+  }
+  const { sender } = req.body as { sender?: string };
+  if (!sender || typeof sender !== 'string') {
+    res.status(400).json({ error: 'missing_sender' });
+    return;
+  }
+  if (sender !== config.ownerAccountAddress) {
+    res.status(403).json({ error: 'sender_not_owner' });
+    return;
+  }
+  try {
+    const prepared = await prepareSponsoredRegister(sender);
+    res.json(prepared);
+  } catch (error) {
+    res.status(502).json({ error: 'prepare_failed', detail: String(error) });
+  }
 });
 
 // --- Live badge verification (used by the UI "verify this card" button) ---
