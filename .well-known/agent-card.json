@@ -55,7 +55,7 @@
         "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
         "required": false,
         "params": {
-          "tokenAddress": null,
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9XVUfFLkBW2gvawy7p",
           "owner": {
             "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3pRsu5bcC3KYp4o1dagXDUH6NJAASj1HtXFioobUeKME66Zg8j"
           },
@@ -67,7 +67,7 @@
           "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
           "verification": {
             "service": "Concordium Agent Registry",
-            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/3pRsu5bcC3KYp4o1dagXDUH6NJAASj1HtXFioobUeKME66Zg8j",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XVUfFLkBW2gvawy7p",
             "mcp": "https://agent-registry-mcp.concordium.com/mcp",
             "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
           }
@@ -79,5 +79,11 @@
     "organization": "ardi ketong",
     "url": "https://github.com/ketong112/sommelier-terverifikasi"
   },
-  "documentationUrl": "https://github.com/ketong112/sommelier-terverifikasi"
+  "documentationUrl": "https://github.com/ketong112/sommelier-terverifikasi",
+  "registrations": [
+    {
+      "agentId": 1727,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
 }
