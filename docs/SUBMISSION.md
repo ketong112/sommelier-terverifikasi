@@ -46,8 +46,8 @@ buyer never needs CCD for gas.
 ## Links for the submission form
 
 - Repo: https://github.com/ketong112/sommelier-terverifikasi
-- Live demo: <DEPLOY URL — fill in after Netlify deploy>
-- Agent Card: <DEPLOY URL>/.well-known/agent-card.json
+- Live demo: https://ketong112.github.io/sommelier-terverifikasi/
+- Agent Card: https://ketong112.github.io/sommelier-terverifikasi/.well-known/agent-card.json
 - CCDExplorer (registry contract, testnet): https://ccdexplorer.io/testnet/contract/12802/0
 - CCDExplorer (payment tx): <fill in after first live payment>
 - Demo video (≤ 3 min): <fill in — script in demo/script-3-menit.md>
