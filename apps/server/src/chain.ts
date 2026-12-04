@@ -41,7 +41,8 @@ export async function checkTransaction(txHashHex: string): Promise<TxCheck> {
   let status;
   try {
     status = await grpcClient().getBlockItemStatus(TransactionHash.fromHexString(txHashHex));
-  } catch {
+  } catch (err) {
+    console.error('[chain] getBlockItemStatus failed:', err);
     return { status: 'absent' };
   }
   if (status.status === TransactionStatusEnum.Received) return { status: 'received' };
@@ -73,7 +74,11 @@ export async function accountExists(address: string): Promise<boolean> {
   try {
     const info = await grpcClient().getAccountInfo(AccountAddress.fromBase58(address));
     return Object.keys(info.accountCredentials).length > 0;
-  } catch {
+  } catch (err) {
+    // Log: a node/transport failure must never silently masquerade as an
+    // "unknown account" — that is what broke every age proof before the
+    // gRPC host scheme was fixed (see config.grpcHost).
+    console.error('[chain] getAccountInfo failed:', err);
     return false;
   }
 }

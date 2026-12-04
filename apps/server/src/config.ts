@@ -13,12 +13,23 @@ function optional(name: string, fallback = ''): string {
   return process.env[name] ?? fallback;
 }
 
+/**
+ * The gRPC-web client builds its transport as `${host}:${port}`, so the
+ * host MUST carry a scheme — a bare `grpc.testnet.concordium.com` makes
+ * every fetch fail instantly and every account look "unknown". Default to
+ * the https endpoint and normalize a scheme-less env value defensively.
+ */
+function grpcHost(): string {
+  const value = optional('CONCORDIUM_GRPC_HOST', 'https://grpc.testnet.concordium.com');
+  return value.includes('://') ? value : `https://${value}`;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   webOrigin: optional('WEB_ORIGIN', 'http://localhost:5173'),
 
   network: 'testnet' as const,
-  grpcHost: optional('CONCORDIUM_GRPC_HOST', 'grpc.testnet.concordium.com'),
+  grpcHost: grpcHost(),
   grpcPort: Number(process.env.CONCORDIUM_GRPC_PORT ?? 20000),
   explorerBase: optional('CCD_EXPLORER_BASE', 'https://ccdexplorer.io/testnet'),
 
