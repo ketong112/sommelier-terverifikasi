@@ -159,7 +159,11 @@ export async function verifyAgentCardRest(badge: string): Promise<Record<string,
 
 export async function health(): Promise<boolean> {
   try {
-    const res = await fetch(`${REST_BASE.replace(/\/v1$/, '')}/healthz`);
+    // Bound the wait: on serverless (Vercel Hobby, 10s function limit) an
+    // unbounded fetch could outlive the function and return a bare 504.
+    const res = await fetch(`${REST_BASE.replace(/\/v1$/, '')}/healthz`, {
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return false;
     const body = (await res.json()) as { ok?: boolean };
     return body.ok === true;

@@ -33,7 +33,10 @@ One page, one flow:
 sommelier-terverifikasi/
 ├── apps/web/      # Vite + React + TypeScript (one page, one flow)
 ├── apps/server/   # Node + Express + TypeScript
-│   ├── src/       # index, x402, verifier, registry, sommelier, chain, config
+│   ├── src/       # app (Express routes), index (listen), x402, verifier,
+│   │              # registry, sommelier, chain, config
+│   ├── api/       # index.ts — Vercel serverless entrypoint (same app)
+│   ├── vercel.json # rewrites /api/* to the serverless function
 │   └── scripts/   # register-agent.ts (MCP), pay-demo.ts (x402 buyer)
 ├── docs/SUBMISSION.md        # Encode submission draft + path to production
 └── demo/script-3-menit.md    # 3-minute demo video script
@@ -51,6 +54,63 @@ npm run dev --workspace=verified-sommelier-web        # :5173 (proxies /api to :
 
 Without any env configured the server still starts and `POST /api/recommend` answers
 **402** (proving the paywall wiring) with a note that payment is not configured yet.
+
+## Host the server on Vercel (free, no card)
+
+Render was tried first and rejected: it requires a credit card on file even for its
+free tier. Vercel's Hobby plan needs no card. The same Express app runs as one
+serverless function (`apps/server/api/index.ts`, `vercel.json` rewrites `/api/*`
+to it); `npm start` keeps working locally.
+
+**Dashboard settings** (import the repo, or add the project to the existing
+Vercel account — the GitHub app may need installing for this repo):
+
+| Setting | Value |
+|---|---|
+| Root Directory | `apps/server` |
+| Framework Preset | Other |
+| Build Command | `npm run build` |
+| Output Directory | (leave empty — functions only, no static output) |
+| Install Command | default (`npm install`) |
+| Node version | `>=22` (from `apps/server/package.json` engines; or set `NODE_VERSION=22`) |
+
+**Environment variables** (same values as `.env.example`; `FACILITATOR_PRIVATE_KEY`
+is entered by the owner in the dashboard, never committed):
+
+- `NODE_VERSION=22`
+- `OWNER_ACCOUNT_ADDRESS`, `MERCHANT_ACCOUNT_ADDRESS` (testnet accounts)
+- `AGENT_CARD_URL=https://ketong112.github.io/sommelier-terverifikasi/.well-known/agent-card.json`
+- `WEB_ORIGIN=https://ketong112.github.io` — the bare Pages origin, no path:
+  the browser's `Origin` is exactly this, so a value with a path would fail CORS.
+- `FACILITATOR_SPONSOR_ADDRESS` (testnet sponsor account)
+- `FACILITATOR_PRIVATE_KEY` (owner enters it; testnet faucet funds only)
+- Defaults cover the rest (`CONCORDIUM_GRPC_HOST`, `MCP_ENDPOINT`, `X402_NETWORK`,
+  `X402_PRICE_CCD=1`, `AGE_STATEMENT_MIN=18`); `AGENT_TOKEN_ID` / `AGENT_BADGE`
+  stay empty until registration (README step 4).
+
+**Point the Pages frontend at it.** The web app reads its API base from
+`VITE_API_BASE_URL` at build time (`apps/web/src/lib/apiBase.ts`; unset means
+relative `/api`, which is what local dev uses via the Vite proxy). After the
+Vercel URL exists, rebuild + redeploy the Pages site with it set:
+
+```bash
+VITE_API_BASE_URL=https://<name>.vercel.app npm run build:web
+# then deploy apps/web/dist to the gh-pages branch as before
+```
+
+**Serverless caveats (Hobby plan, 10s function limit):**
+
+- Cold starts take a few seconds on the first request after idle.
+- Age challenges and claimed-tx hashes live in memory per instance. The
+  challenge → verify round-trip normally hits the same warm instance seconds
+  later, but after a cold start between the two calls verify fails with
+  `bad_or_expired_challenge` and the user just retries once.
+- Endpoints that call the testnet node / MCP server (`/api/verify-age`,
+  `/api/checkout/*`, `/api/recommend`, `/api/registry/verify/*`) can exceed
+  10s on a slow network — the gRPC client timeout is 15s, so a very slow
+  node returns a platform 504 instead of a clean JSON error. `/api/health`
+  is bounded to 5s for the registry check. The challenge endpoint itself is
+  purely local (random bytes) and always fast.
 
 ## What the user (owner) still has to do — wallet steps
 

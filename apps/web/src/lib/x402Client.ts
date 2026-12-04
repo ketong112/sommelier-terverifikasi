@@ -17,10 +17,9 @@
  * what programmatic buyers use — see apps/server/scripts/pay-demo.ts.
  */
 import { Transaction } from '@concordium/web-sdk';
+import { API } from './apiBase.js';
 import type { WalletApi } from './concordium.js';
 import type { RecommendationRequest, RecommendationResult } from './types.js';
-
-const API = '/api';
 
 export interface PaymentRequired {
   x402Version: number;

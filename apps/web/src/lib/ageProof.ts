@@ -8,9 +8,8 @@
  * other personal attribute ever leaves the wallet.
  */
 import type { CredentialStatements, VerifiablePresentation } from '@concordium/web-sdk';
+import { API } from './apiBase.js';
 import { connectAccount, getProvider } from './concordium.js';
-
-const API = '/api';
 
 export interface AgeProofOutcome {
   verified: boolean;

@@ -4,9 +4,8 @@
  * server / REST twins — the browser never needs MCP credentials (there
  * are none; the registry endpoints are public).
  */
+import { API } from './apiBase.js';
 import type { AgentState } from './types.js';
-
-const API = '/api';
 
 export async function fetchAgentState(): Promise<AgentState> {
   const res = await fetch(`${API}/agent`);
